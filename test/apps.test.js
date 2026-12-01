@@ -8,7 +8,7 @@ import { join } from 'node:path';
 // A throwaway home, so the real ~/.ultimate-tester is never touched.
 const home = mkdtempSync(join(tmpdir(), 'ut-home-'));
 process.env.ULTIMATE_TESTER_HOME = home;
-const { addApp, findAppByRepo, normalizeRemote } = await import('../apps.js');
+const { addApp, findAppByRepo, hideState, normalizeRemote } = await import('../apps.js');
 const { validate } = await import('../plan.js');
 const appsSchema = JSON.parse(readFileSync(new URL('../schema/apps.schema.json', import.meta.url), 'utf8'));
 
@@ -37,4 +37,15 @@ test("a plan's backend is found among this Mac's apps by its git address", () =>
   const saved = JSON.parse(readFileSync(join(home, 'apps.json'), 'utf8'));
   assert.deepEqual(validate(saved, appsSchema), []);
   assert.ok(!JSON.stringify(saved).includes('token'), 'logins in a remote are never stored');
+});
+
+test("Ultimate Tester's own folder never shows as the person's change", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ut-hide-'));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  mkdirSync(join(dir, '.ultimate-tester'));
+  execFileSync('touch', [join(dir, '.ultimate-tester', 'onboarded')]);
+  hideState(dir);
+  hideState(dir);
+  assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' }), '');
+  assert.equal(readFileSync(join(dir, '.git', 'info', 'exclude'), 'utf8').split('\n').filter((l) => l === '/.ultimate-tester/').length, 1);
 });

@@ -17,7 +17,7 @@ import { removeHooks } from '../forget.js';
 import { signedOut, setupProblem } from '../preflight.js';
 import { readKnown, updateKnown, knownLines, unreportedFlows, sameCheck } from '../known.js';
 import { sessionFile } from '../actions.js';
-import { addApp, readSettings } from '../apps.js';
+import { addApp, hideState, readSettings } from '../apps.js';
 
 const HOME = dirname(dirname(fileURLToPath(import.meta.url)));
 const SELF = fileURLToPath(import.meta.url);
@@ -246,6 +246,7 @@ async function run({ commit = null, range = null, dedupe = false, note = '', rep
   const src = from || STARTED_IN || root();
   process.chdir(root());
   clearLeftovers();
+  hideState(root());
   // Stop (SIGTERM) can come at any stage, not only while Tess works: the apps this run started go down with it.
   process.once('SIGTERM', () => { stopOwnStarted(); setImmediate(() => process.exit(143)); });
   const testPlan = readPlan(root());

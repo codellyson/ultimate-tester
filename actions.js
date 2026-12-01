@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseStart, withPort, parsePersonas, shouldSkip } from './lib.js';
 import { signInWindow, freePort } from './live.js';
-import { findAppByRepo } from './apps.js';
+import { findAppByRepo, hideState } from './apps.js';
 import { checkoutOf } from './linked.js';
 import { readPlan, addLesson as planLesson, setNotes as planNotes, PLAN_FILES, planSchema, validate, savePlanJson, answerPlan, getAt, schemaAt, planToMarkdown, PLAN_MD, setPlanFields, replacePlan } from './plan.js';
 import { listWork, isCheckout } from './workspace.js';
@@ -38,6 +38,7 @@ export function sessionFile(state, key, personas) {
 
 export function createActions(root) {
   const state = join(root, '.ultimate-tester');
+  hideState(root);
   const profileFile = join(root, '.ultimate-tester.md');
   const personasNow = () => parsePersonas(readPlan(root).text);
   // One thing at a time per repo; the window polls `job` to show progress.

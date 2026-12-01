@@ -1,9 +1,9 @@
 // The apps Ultimate Tester knows about: ~/.ultimate-tester/apps.json, one entry per repo.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const DIR = process.env.ULTIMATE_TESTER_HOME ?? join(homedir(), '.ultimate-tester');
 const FILE = join(DIR, 'apps.json');
@@ -30,6 +30,19 @@ export function addApp(path) {
     writeFileSync(FILE, JSON.stringify(apps, null, 2));
   }
   return app;
+}
+
+// Ultimate Tester's own folder (.ultimate-tester/: test history, saved sign-ins) is never part of the repo's work:
+// listed in the repo's local exclude file, so git, "My changes" and an agent's `git add -A` all leave it out.
+// Local to this clone, so the person's .gitignore is not touched.
+export function hideState(root) {
+  try {
+    const file = resolve(root, execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+    if (text.split('\n').includes('/.ultimate-tester/')) return;
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}/.ultimate-tester/\n`);
+  } catch {}
 }
 
 export const findApp = (id) => listApps().find((a) => a.id === id) ?? null;
